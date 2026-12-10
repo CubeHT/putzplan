@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WG-Putzplan 2027</title>
+<!-- Firebase: gemeinsamer Speicher für die Häkchen -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* Firebase-Projekt wg-putzplan-2739.
+   Diese Werte sind kein Geheimnis, sie dürfen öffentlich auf GitHub liegen. */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDI8khCztT7MIMGS_Gx0JMNgJ1NYcPeTsw",
+  authDomain:"wg-putzplan-2739.firebaseapp.com",
+  projectId:"wg-putzplan-2739",
+  appId:"1:226719719195:web:2f805ae879b77242affdbe"
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, freundlich und klar
+   IDEA eine geflieste Badwand: jede Person ist eine farbige Fliese, Fugen trennen alles
+   PICTURE die Monatswand: fünf große Fliesen (Bereiche) in der Farbe der Person
+   COLOUR weißer Fliesengrund, graue Fugen, Blau = Niklas, Magenta = Paula, Grün = Long, Tinte fast schwarz
+   TYPE Rubik 800 für Titel, Inter für Text
+   LAYOUT Laptop: Titel + Monatswahl oben, Fliesenwand volle Breite, darunter Aufgaben; Handy: alles gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--tile:light-dark(#f4f5f2,#1c1f23);--grout:light-dark(#d4d7d2,#2c3036);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#5b6168,#a3a9b0);--ich:light-dark(#2f6fed,#6f9dff);--ichs:light-dark(#dce7ff,#1d2d52);--paula:light-dark(#c4338a,#ee7fc1);--paulas:light-dark(#fbdcee,#4a1d38);--long:light-dark(#1f9a54,#5fd08f);--longs:light-dark(#d6f3e2,#163b27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--ich);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.top p{margin:6px 0 0;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nav{display:flex;align-items:center;border:1.5px solid var(--grout);border-radius:12px;overflow:hidden;background:var(--tile)}
+.nav button{border:0;background:none;width:44px;height:44px;cursor:pointer;font-size:20px}
+.nav button:hover{background:var(--grout)}
+.nav select{border:0;background:none;height:44px;padding:0 8px;font-weight:600;cursor:pointer;appearance:none;text-align:center}
+.who{display:flex;gap:6px;flex-wrap:wrap}
+.who button{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--grout);background:var(--tile);cursor:pointer;font-weight:600}
+.who button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wall{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:var(--grout);padding:6px;border-radius:18px}
+.tl{position:relative;border-radius:10px;padding:18px 16px 16px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;background:var(--tile);border:0;text-align:left;cursor:pointer;transition:transform .2s,opacity .2s;overflow:hidden}
+.tl::after{content:"";position:absolute;inset:0;border-radius:10px;background:linear-gradient(135deg,rgb(255 255 255 / .35),transparent 45%);pointer-events:none}
+.tl:hover{transform:translateY(-2px)}
+.tl .rm{font-weight:600;font-size:15px}
+.tl .nm{font-family:Rubik,sans-serif;font-weight:800;font-size:clamp(28px,3.4vw,44px);line-height:1}
+.tl .pr{font-size:13px;color:var(--mute)}
+.tl .bar{height:6px;border-radius:3px;background:rgb(0 0 0 / .1);overflow:hidden}
+.tl .bar i{display:block;height:100%;background:currentColor}
+.tl.dim{opacity:.3}
+.tl.sel{outline:3px solid var(--ink);outline-offset:-3px}
+.p-Niklas{background:var(--ichs)}.p-Niklas .nm,.p-Niklas .bar{color:var(--ich)}
+.p-Paula{background:var(--paulas)}.p-Paula .nm,.p-Paula .bar{color:var(--paula)}
+.p-Long{background:var(--longs)}.p-Long .nm,.p-Long .bar{color:var(--long)}
+.note{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mute);font-size:14px}
+.note b{color:var(--ink)}
+.win{display:inline-block;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 10px;font-weight:600}
+@media(max-width:860px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{min-height:130px}.tl:first-child{grid-column:1/-1}}
+</style>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>WG-Putzplan 2027</h1>
+      <p>Wechsel am 1. jedes Monats · Strafe: ein Banh Mi an die anderen beiden</p>
+    </div>
+    <div class="ctl">
+      <div class="nav">
+        <button id="prev" aria-label="Vorheriger Monat">‹</button>
+        <select id="month" aria-label="Monat"></select>
+        <button id="next" aria-label="Nächster Monat">›</button>
+      </div>
+      <div class="who" id="who" role="group" aria-label="Person hervorheben"></div>
+    </div>
+  </div>
+  <div class="wall" id="wall"></div>
+  <div class="note" id="note"></div>
+</div></section>
+
+<style>
+.tasks{border-top:6px solid var(--grout)}
+.th{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.th h2{font-size:clamp(26px,3vw,34px);font-weight:700}
+.th button{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--grout);background:var(--tile);cursor:pointer}
+.grp{margin:18px 0 6px;font-size:14px;font-weight:600;color:var(--mute)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.list li label{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 14px;border-radius:10px;background:var(--tile);cursor:pointer}
+.list input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--ink);cursor:pointer}
+.list .h{display:block;font-size:14px;color:var(--mute)}
+.list .f{font-size:13px;color:var(--mute);white-space:nowrap}
+.list li.done .t{text-decoration:line-through;color:var(--mute)}
+.local{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+<section class="band tasks"><div class="wrap">
+  <div class="th">
+    <h2 id="tt">Aufgaben</h2>
+    <button id="reset">Häkchen zurücksetzen</button>
+  </div>
+  <div id="tl"></div>
+  <p class="local" id="sync">Verbinde mit dem geteilten Speicher …</p>
+</div></section>
+
+<style>
+.year{background:var(--tile)}
+.year h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--grout);white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr.cur td{background:var(--bg);font-weight:600}
+tr{cursor:pointer}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:14px}
+.pill.Niklas{background:var(--ichs);color:var(--ich)}.pill.Paula{background:var(--paulas);color:var(--paula)}.pill.Long{background:var(--longs);color:var(--long)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.pill{padding:1px 6px;font-size:12px}}
+</style>
+<section class="band year"><div class="wrap">
+  <h2>Das ganze Jahr</h2>
+  <div class="scroll"><table><thead><tr><th>Monat</th><th>Küche</th><th>Bad groß</th><th>Bad klein</th><th>Wohnz.</th><th>Flur</th></tr></thead><tbody id="yb"></tbody></table></div>
+</div></section>
+
+<style>
+.rules h2{font-size:clamp(26px,3vw,34px);font-weight:700;margin-bottom:16px}
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px;background:var(--grout);padding:6px;border-radius:18px}
+.rg div{background:var(--bg);border-radius:10px;padding:16px}
+.rg b{display:block;font-family:Rubik,sans-serif;font-size:18px;margin-bottom:4px}
+.rg .bm{background:var(--ink);color:var(--bg)}
+footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;text-align:center}
+</style>
+<section class="band rules"><div class="wrap">
+  <h2>Regeln</h2>
+  <div class="rg">
+    <div><b>Wechsel</b>Am 1. jedes Monats. Wer dran ist, steht oben auf der Wand.</div>
+    <div><b>Fristen</b>Wöchentliches bis Sonntagabend, Monatliches bis zum Monatsletzten.</div>
+    <div><b>Wohnzimmer & Flur</b>Wohnzimmer machen nur Paula und Niklas im Wechsel. Long ist befreit und übernimmt dafür öfter den Flur.</div>
+    <div><b>Tauschen</b>Erlaubt, wenn alle Bescheid wissen.</div>
+    <div><b>Ordnung</b>Gilt täglich für alle, egal wer gerade dran ist. Wer kocht, räumt auf.</div>
+    <div><b>Fenster</b>Zweimal im Jahr, im April und im Oktober: Wer einen Bereich hat, putzt dort auch die Fenster.</div>
+    <div class="bm"><b>Strafe</b>Wer seinen Bereich nicht schafft, gibt den anderen beiden je ein Banh Mi aus, innerhalb von 2 Wochen.</div>
+    <div><b>Wer entscheidet</b>Ob etwas nicht erledigt wurde, entscheiden die anderen beiden gemeinsam.</div>
+  </div>
+</div></section>
+<footer>WG-Putzplan 2027 · Niklas, Paula & Long</footer>
+
+<script>
+{
+const MN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const CY=[["Niklas","Paula","Long"],["Long","Niklas","Paula"],["Paula","Long","Niklas"]];
+const WZ=["Paula","Niklas","Niklas","Paula","Paula","Niklas","Paula","Niklas","Niklas","Paula","Paula","Niklas"];
+const FL=["Long","Paula","Long","Long","Niklas","Long","Long","Paula","Long","Long","Niklas","Long"];
+const ROOMS=["Küche","Bad groß","Bad klein","Wohnzimmer","Flur"];
+const plan=MN.map((m,i)=>({m,k:CY[i%3][0],bg:CY[i%3][1],bk:CY[i%3][2],wz:WZ[i],fl:FL[i],win:i===3||i===9}));
+const who=(p,r)=>[p.k,p.bg,p.bk,p.wz,p.fl][ROOMS.indexOf(r)];
+const BAD=[["Toilette innen & außen reinigen","wöchentlich","Auch Spülkasten-Taste und Sockel"],["Waschbecken, Armaturen & Spiegel putzen","wöchentlich"],["Dusche / Wanne entkalken","wöchentlich","Duschabzieher nach jedem Duschen hilft allen"],["Boden schrubben","wöchentlich"],["Mülleimer leeren","wöchentlich"],["Fugen auskratzen, Schimmel behandeln","monatlich","Danach gut lüften"],["Abflüsse von Haaren befreien","monatlich"],["Staub wischen (Regale, Lampe, Lüftungsgitter)","monatlich"],["Badematte & Duschvorhang waschen","monatlich"],["Klopapier, Seife, Putzmittel prüfen","monatlich","Fehlt was: in die Einkaufsliste"]];
+const T={
+"Küche":[["Arbeitsflächen, Herd & Tisch abwischen","wöchentlich"],["Spüle & Armaturen reinigen, entkalken","wöchentlich"],["Boden saugen & schrubben","wöchentlich","Auch unter Tisch und Stühlen"],["Mülleimer leeren, Müll trennen","wöchentlich","Bio, Gelb, Papier, Rest, Glas"],["Fugen auskratzen (Boden & Fliesenspiegel)","monatlich","Fugenkratzer + alte Zahnbürste"],["Staub wischen (Regale, Schrankoberseiten, Lampen)","monatlich"],["Kühlschrank: Abgelaufenes raus, Fächer auswischen","monatlich","Vorher in der WG-Gruppe ankündigen"],["Backofen & Mikrowelle innen reinigen","monatlich"],["Fettfilter der Dunstabzugshaube reinigen","monatlich","Kann in die Spülmaschine"],["Schrankfronten & Griffe abwischen","monatlich"],["Mülleimer auswaschen, Spülmaschinensieb reinigen","monatlich"]],
+"Bad groß":BAD,"Bad klein":BAD,
+"Wohnzimmer":[["Boden saugen","wöchentlich"],["Staub wischen (Regale, TV, Fensterbänke)","wöchentlich"],["Pflanzen gießen","wöchentlich"],["Boden schrubben / feucht wischen","alle 2 Wochen"],["Sofa absaugen, Kissenbezüge & Decken waschen","monatlich"],["Lichtschalter, Türklinken, Fernbedienung desinfizieren","monatlich"]],
+"Flur":[["Boden saugen & wischen","wöchentlich"],["Schuhe & Jacken ordnen, Schuhablage abwischen","wöchentlich","Was nicht gebraucht wird, ins eigene Zimmer"],["Fußmatte ausschütteln / absaugen","wöchentlich"],["Staub wischen (Garderobe, Lampen, Bilderrahmen)","monatlich"],["Türen, Türrahmen & Lichtschalter abwischen","monatlich"],["Altpapier & Pfand wegbringen","monatlich"]]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st={};
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const now=new Date();
+let mi=now.getFullYear()===2027?now.getMonth():0;
+let room=null;let person=load("putz-who")||null;
+const $=id=>document.getElementById(id);
+let db=null;
+const checks=()=>{const k="putz-c-"+mi;return st[k]||(st[k]=db?{}:(load(k)||{}))};
+const did=(m,r,i)=>`m${m}-r${ROOMS.indexOf(r)}-t${i}`;
+const items=r=>{const l=T[r].slice();if(plan[mi].win)l.push(["Fenster putzen inkl. Rahmen & Fensterbänke","Fensterputz-Monat"]);return l};
+const prog=r=>{const c=checks(),l=items(r);const d=l.filter((_,i)=>c[r+"|"+i]).length;return[d,l.length]};
+
+$("month").innerHTML=MN.map((m,i)=>`<option value="${i}">${m} 2027</option>`).join("");
+$("who").innerHTML=["Alle","Niklas","Paula","Long"].map(n=>`<button data-p="${n}">${n}</button>`).join("");
+
+function wall(){
+  const p=plan[mi];
+  $("wall").innerHTML=ROOMS.map(r=>{const n=who(p,r),[d,t]=prog(r);
+    const cls=["tl","p-"+n];if(person&&person!==n)cls.push("dim");if(room===r)cls.push("sel");
+    return `<button class="${cls.join(" ")}" data-r="${esc(r)}"><span class="rm">${esc(r)}</span><span class="nm">${esc(n)}</span><span><span class="pr">${d} von ${t} erledigt</span><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span></span></button>`}).join("");
+  const mine=n=>ROOMS.filter(r=>who(p,r)===n).join(" + ");
+  $("note").innerHTML=["Niklas","Paula","Long"].map(n=>`<span><b>${n}:</b> ${esc(mine(n))}</span>`).join("")+(p.win?`<span class="win">Fensterputz-Monat</span>`:"");
+}
+function tasks(){
+  const p=plan[mi];const rs=room?[room]:person&&person!=="Alle"?ROOMS.filter(r=>who(p,r)===person):ROOMS;
+  $("tt").textContent=room?`${room} · ${who(p,room)}`:person&&person!=="Alle"?`Aufgaben von ${person} im ${p.m}`:`Alle Aufgaben im ${p.m}`;
+  const c=checks();
+  $("tl").innerHTML=rs.map(r=>`<div class="grp">${esc(r)} · ${esc(who(p,r))}</div><ul class="list">`+items(r).map((t,i)=>{const k=r+"|"+i,on=!!c[k];
+    const by=on&&c[k].by?`<span class="h">Erledigt von ${esc(c[k].by)}</span>`:"";
+    return `<li class="${on?"done":""}"><label><input type="checkbox" data-k="${esc(k)}" ${on?"checked":""}><span><span class="t">${esc(t[0])}</span>${t[2]?`<span class="h">${esc(t[2])}</span>`:""}${by}</span><span class="f">${esc(t[1])}</span></label></li>`}).join("")+`</ul>`).join("");
+}
+function year(){
+  $("yb").innerHTML=plan.map((p,i)=>`<tr data-i="${i}" class="${i===mi?"cur":""}"><td>${p.m}${p.win?" · Fenster":""}</td>${ROOMS.map(r=>`<td><span class="pill ${who(p,r)}">${who(p,r)}</span></td>`).join("")}</tr>`).join("");
+}
+function all(){
+  $("month").value=mi;
+  for(const b of document.querySelectorAll("#who button"))b.setAttribute("aria-pressed",String((person||"Alle")===b.dataset.p));
+  wall();tasks();year();
+}
+$("month").addEventListener("change",e=>{mi=+e.target.value;room=null;all()});
+$("prev").addEventListener("click",()=>{mi=(mi+11)%12;room=null;all()});
+$("next").addEventListener("click",()=>{mi=(mi+1)%12;room=null;all()});
+$("who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;person=b.dataset.p==="Alle"?null:b.dataset.p;room=null;save("putz-who",person);all()});
+$("wall").addEventListener("click",e=>{const b=e.target.closest(".tl");if(!b)return;room=room===b.dataset.r?null:b.dataset.r;all()});
+$("tl").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;const c=checks();const on=e.target.checked;const [r,i]=k.split("|");
+  if(on)c[k]={by:person||""};else delete c[k];
+  if(db){const ref=db.collection("checks").doc(did(mi,r,+i));(on?ref.set({m:mi,r,i:+i,by:person||"",at:Date.now()}):ref.delete()).catch(()=>{$("sync").textContent="Speichern hat nicht geklappt. Hast du nur Leserechte?"})}
+  else save("putz-c-"+mi,Object.fromEntries(Object.keys(c).map(x=>[x,true])));
+  all()});
+let armed=false;
+$("reset").addEventListener("click",()=>{if(!armed){armed=true;$("reset").textContent="Wirklich für "+MN[mi]+" zurücksetzen?";setTimeout(()=>{armed=false;$("reset").textContent="Häkchen zurücksetzen"},4000);return}
+  armed=false;$("reset").textContent="Häkchen zurücksetzen";const c=checks();
+  if(db)for(const k of Object.keys(c)){const [r,i]=k.split("|");db.collection("checks").doc(did(mi,r,+i)).delete().catch(()=>{})}
+  st["putz-c-"+mi]={};if(!db)save("putz-c-"+mi,{});all()});
+$("yb").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr)return;mi=+tr.dataset.i;room=null;all();window.scrollTo({top:0,behavior:"smooth"})});
+all();
+const off=()=>{$("sync").textContent="Nicht verbunden: Häkchen werden nur in diesem Browser gespeichert."};
+const timer=setTimeout(off,10000);
+(async()=>{let d=null;try{
+    if(window.firebase&&!String(FIREBASE_CONFIG.apiKey).startsWith("HIER")){
+      firebase.initializeApp(FIREBASE_CONFIG);
+      await firebase.auth().signInAnonymously();
+      d=firebase.firestore();
+    }
+  }catch(e){console.error(e)}
+  if(!d){clearTimeout(timer);off();return}
+  d.collection("checks").onSnapshot(snap=>{clearTimeout(timer);
+    db=d;for(const k of Object.keys(st))st[k]={};
+    for(const doc of snap.docs){const v=doc.data();if(typeof v.m!=="number"||!ROOMS.includes(v.r))continue;const k="putz-c-"+v.m;(st[k]||(st[k]={}))[v.r+"|"+v.i]={by:typeof v.by==="string"?v.by:""}}
+    $("sync").textContent="Live geteilt: Alle sehen Häkchen sofort. Wähle oben deinen Namen, dann steht er bei deinen Häkchen.";all()},
+  ()=>{clearTimeout(timer);$("sync").textContent="Geteilter Speicher nicht erreichbar. Häkchen werden gerade nicht gespeichert."})})();
+}
+</script>
+</body>
+</html>

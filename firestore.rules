@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Nur die Häkchen des Putzplans, sonst nichts.
+    match /checks/{id} {
+      allow read, delete: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['m', 'r', 'i', 'by', 'at'])
+        && request.resource.data.m is int
+        && request.resource.data.m >= 0 && request.resource.data.m < 12
+        && request.resource.data.r in ['Küche', 'Bad groß', 'Bad klein', 'Wohnzimmer', 'Flur']
+        && request.resource.data.i is int
+        && request.resource.data.i >= 0 && request.resource.data.i < 20
+        && request.resource.data.by in ['', 'Niklas', 'Paula', 'Long']
+        && request.resource.data.at is int;
+    }
+    // Alles andere ist gesperrt.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
